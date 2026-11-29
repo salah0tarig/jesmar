@@ -67,7 +67,11 @@
                     <group string="Transfer Details">
                         <group>
                             <field name="source_company_id" readonly="state != 'draft'"/>
-                            <field name="source_bank_journal_id" readonly="state != 'draft'"/>
+                            <field name="source_bank_journal_id"
+                                groups="bank_transfer_requests.group_branch_finance,bank_transfer_requests.group_hq_finance"
+                                invisible="state == 'draft'"
+                                readonly="state != 'pending'"
+                                options="{'no_create': True}"/>  
                         </group>
                         <group>
                             <field name="destination_company_id" readonly="state != 'draft'"/>
