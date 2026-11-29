@@ -36,6 +36,28 @@ class HrExpense(models.Model):
         remaining = self - to_preserve
         if remaining:
             super(HrExpense, remaining)._compute_price_unit()
+        for expense in remaining:
+            if (
+                expense.state == "draft"
+                and expense.company_id
+                and expense._needs_product_price_computation()
+                and expense.company_currency_id.is_zero(expense.price_unit)
+            ):
+                expense.price_unit = expense._get_fallback_product_cost()
+
+    def _get_fallback_product_cost(self):
+        """Category cost from the first allowed company that has one."""
+        self.ensure_one()
+        product = self.product_id
+        for company in self.env.company | self.env.companies:
+            price = product._price_compute(
+                "standard_price",
+                uom=self.product_uom_id,
+                company=company,
+            )[product.id]
+            if price:
+                return price
+        return 0.0
 
     @api.depends("quantity", "price_unit", "tax_ids")
     def _compute_total_amount_currency(self):
